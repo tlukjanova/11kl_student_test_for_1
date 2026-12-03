@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zināšanu pārbaude: cikls for</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap&subset=latin-ext" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js"></script>
+<style>
+:root{
+  --bg:#f4f6fb; --bg2:#eaeef7; --surface:#ffffff; --border:#dfe4ee; --text:#18202f; --muted:#5f6b80;
+  --accent:#4f46e5; --accent2:#0ea5a4; --accent-soft:rgba(79,70,229,.09);
+  --green:#15803d; --green-bg:#ecfdf3; --red:#c2410c; --red-bg:#fff4ed;
+  --code-bg:#0f172a; --code-bar:#1e293b; --code-text:#e2e8f0; --code-ln:#64748b;
+  --shadow:0 1px 2px rgba(16,24,40,.06), 0 4px 16px rgba(16,24,40,.06);
+  --bar-bg:rgba(244,246,251,.9);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0b1020; --bg2:#111832; --surface:#141b2e; --border:#26304a; --text:#e6e9f2; --muted:#98a2b8;
+    --accent:#8b85ff; --accent2:#2dd4bf; --accent-soft:rgba(139,133,255,.13);
+    --green:#4ade80; --green-bg:rgba(74,222,128,.09); --red:#fb923c; --red-bg:rgba(251,146,60,.09);
+    --code-bg:#070b16; --code-bar:#10172a; --code-text:#e2e8f0; --code-ln:#4b5872;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.25);
+    --bar-bg:rgba(11,16,32,.88);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0; color:var(--text); font-family:'Inter',system-ui,sans-serif; font-size:16px; line-height:1.6;
+  background:radial-gradient(1200px 500px at 85% -120px, var(--accent-soft), transparent 70%), var(--bg)}
+.wrap{max-width:860px; margin:0 auto; padding:40px 24px 70px}
+h1,h2,h3{font-weight:800; letter-spacing:-.02em; margin:0}
+h1{font-size:2.4rem; line-height:1.15; margin:.25em 0 .4em}
+.mark{background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.subject{font-family:'JetBrains Mono',monospace; font-size:.82rem; color:var(--accent); text-transform:uppercase; letter-spacing:.08em; font-weight:600}
+.tags{display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 4px}
+.tag{display:inline-block; font-size:.82rem; font-weight:600; padding:4px 12px; border-radius:999px; background:var(--accent-soft); color:var(--accent); border:1px solid transparent}
+.desc{color:var(--muted); margin:16px 0 22px}
+.fields{display:grid; grid-template-columns:2fr 1fr; gap:16px; padding:18px; background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow)}
+.field label{display:block; font-size:.8rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:6px}
+.field label .req{color:var(--red)}
+.field input{width:100%; border:1px solid var(--border); background:var(--bg); color:var(--text); font:inherit; font-size:1rem; padding:10px 12px; border-radius:10px; outline:none; transition:border-color .15s, box-shadow .15s}
+.field input:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+.field.err input{border-color:var(--red); box-shadow:0 0 0 3px var(--red-bg)}
+
+.progress{position:sticky; top:0; z-index:20; margin:18px -24px 10px; padding:12px 24px; background:var(--bar-bg); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid var(--border)}
+.progress .ptxt{font-size:.85rem; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums}
+.pbar{height:6px; background:var(--bg2); border-radius:6px; overflow:hidden; margin-top:6px}
+.pbar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:6px; transition:width .35s}
+
+.notice{display:none; margin:16px 0; padding:12px 16px; border:1px solid var(--red); background:var(--red-bg); color:var(--text); font-weight:600; border-radius:12px}
+.notice.warn{border-color:#d97706; background:rgba(217,119,6,.1)}
+.notice.show{display:block}
+
+#quiz{counter-reset:topic}
+.topic-h{counter-increment:topic; font-size:1.35rem; margin:44px 0 6px; display:flex; align-items:baseline; gap:12px}
+.topic-h::before{content:counter(topic, decimal-leading-zero); font-family:'JetBrains Mono',monospace; font-size:.9rem; color:var(--accent); font-weight:600}
+
+.q{position:relative; background:var(--surface); margin:16px 0; padding:22px 22px 18px; border-radius:16px; border:1px solid var(--border); box-shadow:var(--shadow); transition:border-color .2s}
+.q.ok{border-color:var(--green); box-shadow:inset 4px 0 0 var(--green), var(--shadow)}
+.q.bad{border-color:var(--red); box-shadow:inset 4px 0 0 var(--red), var(--shadow)}
+.qnum{display:inline-block; font-family:'JetBrains Mono',monospace; font-size:.8rem; font-weight:600; color:var(--accent); background:var(--accent-soft); padding:2px 8px; border-radius:6px; margin-right:10px; vertical-align:2px}
+.qtext{font-weight:600; font-size:1.05rem; margin:6px 0 12px}
+.qtype{font-size:.72rem; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.08em}
+
+.board{background:var(--code-bg); border-radius:12px; overflow:hidden; margin:10px 0 16px; border:1px solid rgba(255,255,255,.06)}
+.board-bar{display:flex; align-items:center; gap:6px; padding:9px 12px; background:var(--code-bar)}
+.board-bar i{width:10px; height:10px; border-radius:50%; background:#ff5f57}
+.board-bar i:nth-child(2){background:#febc2e} .board-bar i:nth-child(3){background:#28c840}
+.board-bar span{margin-left:10px; font-family:'JetBrains Mono',monospace; font-size:.75rem; color:var(--code-ln)}
+.board pre{margin:0; padding:12px 16px 14px 0; font-family:'JetBrains Mono',monospace; font-size:.9rem; line-height:1.65; color:var(--code-text); white-space:pre; overflow-x:auto; counter-reset:ln}
+.board pre .ln{display:block; padding-left:52px; position:relative}
+.board pre .ln::before{counter-increment:ln; content:counter(ln); position:absolute; left:0; width:36px; text-align:right; color:var(--code-ln)}
+.tk-kw{color:#c792ea; font-weight:600} .tk-fn{color:#82aaff} .tk-str{color:#c3e88d} .tk-num{color:#f78c6c} .tk-com{color:#64748b; font-style:italic}
+code,.mono{font-family:'JetBrains Mono',monospace; font-size:.9em}
+.inline-code{background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:5px}
+
+.opts{display:grid; gap:8px}
+.opt{display:flex; align-items:flex-start; gap:12px; padding:11px 14px; border:1px solid var(--border); border-radius:12px; cursor:pointer; background:var(--bg); transition:border-color .15s, background .15s}
+.opt:hover{border-color:var(--accent)}
+.opt input{margin-top:4px; accent-color:var(--accent); flex:none; width:17px; height:17px}
+.opt.sel{border-color:var(--accent); background:var(--accent-soft)}
+.opt.correct{border-color:var(--green); background:var(--green-bg); font-weight:600}
+.opt.wrong{border-color:var(--red); background:var(--red-bg)}
+.opt pre{margin:0; font-family:'JetBrains Mono',monospace; font-size:.86rem; white-space:pre-wrap}
+.locked .opt{cursor:default}
+.ans{width:100%; max-width:380px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-family:'JetBrains Mono',monospace; font-size:1rem; padding:10px 12px; border-radius:10px; outline:none}
+.ans:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+.hint{font-size:.8rem; color:var(--muted); margin-top:6px}
+
+.qcheck{display:flex; align-items:center; gap:12px; margin-top:16px; flex-wrap:wrap}
+.qmsg{color:var(--red); font-weight:600; font-size:.9rem}
+.fb{display:none; margin-top:16px; padding:12px 16px; border-radius:12px; font-size:.95rem}
+.fb.show{display:block}
+.q.ok .fb{background:var(--green-bg)} .q.bad .fb{background:var(--red-bg)}
+.fb .verdict{font-weight:800; font-size:1rem; letter-spacing:.02em}
+.q.ok .verdict{color:var(--green)} .q.bad .verdict{color:var(--red)}
+.q.ok .verdict::before{content:"● "} .q.bad .verdict::before{content:"● "}
+.fb p{margin:4px 0}
+
+.btns{display:flex; flex-wrap:wrap; gap:10px; margin:26px 0}
+button.btn{font:inherit; font-weight:700; font-size:1rem; padding:12px 26px; border:1px solid transparent; background:var(--accent); color:#fff; border-radius:12px; cursor:pointer; box-shadow:0 4px 14px var(--accent-soft); transition:transform .1s, filter .15s}
+button.btn:hover{filter:brightness(1.08)} button.btn:active{transform:translateY(1px)}
+button.btn.alt{background:transparent; color:var(--accent); border-color:var(--border); box-shadow:none}
+button.btn.small{font-size:.88rem; padding:8px 16px; border-radius:10px}
+@media (prefers-color-scheme: dark){ button.btn{color:#0b1020} button.btn.alt{color:var(--accent)} }
+
+#result{display:none; margin:22px 0 10px; background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:24px; box-shadow:var(--shadow)}
+#result.show{display:block}
+.res-top{display:flex; gap:28px; align-items:center; flex-wrap:wrap}
+.grade{--p:0; width:140px; height:140px; flex:none; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative;
+  background:conic-gradient(var(--accent) calc(var(--p) * 1%), var(--bg2) 0)}
+.grade::before{content:""; position:absolute; inset:10px; border-radius:50%; background:var(--surface)}
+.grade b,.grade span{position:relative}
+.grade b{font-size:2rem; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums}
+.grade span{font-size:.9rem; color:var(--muted); font-weight:600}
+.praise{font-size:1.3rem; font-weight:800; margin:0 0 4px}
+.bytopic{list-style:none; padding:0; margin:10px 0 0; display:grid; gap:4px}
+.bytopic li{font-size:.92rem; font-variant-numeric:tabular-nums}
+.bytopic .tag{margin-right:6px}
+.send{margin-top:18px; padding-top:14px; border-top:1px solid var(--border)}
+.send .ok{color:var(--green); font-weight:700}
+.send .err{color:var(--red); font-weight:700}
+.fallback{display:none; flex-wrap:wrap; gap:8px; margin-top:10px}
+.fallback.show{display:flex}
+
+#summary{display:none; margin-top:36px}
+#summary.show{display:block}
+#summary h2{font-size:1.35rem; margin-bottom:12px}
+.tablewrap{overflow-x:auto; border:1px solid var(--border); border-radius:14px; background:var(--surface)}
+table.sum{width:100%; border-collapse:collapse; font-size:.9rem}
+table.sum th,table.sum td{border-bottom:1px solid var(--border); padding:9px 12px; text-align:left; vertical-align:top}
+table.sum th{font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); background:var(--bg)}
+table.sum td.pt{text-align:center; font-weight:800}
+table.sum td.p1{color:var(--green)} table.sum td.p0{color:var(--red)}
+table.sum tr.total td{font-weight:800; border-bottom:none; background:var(--bg)}
+
+@media (max-width:600px){
+  .wrap{padding:24px 14px 50px}
+  h1{font-size:1.8rem}
+  .fields{grid-template-columns:1fr; padding:14px}
+  .progress{margin:14px -14px 8px; padding:10px 14px}
+  .q{padding:18px 14px 14px}
+  .board pre{font-size:.8rem}
+  .board pre .ln{padding-left:40px} .board pre .ln::before{width:26px}
+  .grade{width:116px; height:116px}
+  .grade b{font-size:1.6rem}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="subject">Programmēšana · Python · 11. klase</div>
+    <h1>Zināšanu pārbaude: <span class="mark">cikls for</span></h1>
+    <div class="tags" id="tags"></div>
+    <p class="desc">Šajā testā pārbaudīsi, vai zini, kas ir cikls, kā uzrakstīt ciklu <code class="inline-code">for</code> ar <code class="inline-code">range()</code>, kā pārstaigāt virkni un sarakstu, kā lietot <code class="inline-code">enumerate()</code> un kā ar ciklu saskaitīt skaitļus. Testā ir 20 jautājumi, par katru pareizu atbildi 1 punkts. Kad esi atbildējis/-usi uz visiem jautājumiem, nospied „Pārbaudīt” lapas apakšā: redzēsi rezultātu, tas tiks nosūtīts skolotājai un saglabāts PDF failā. Ierakstot atbildi, lielajiem/mazajiem burtiem un atstarpēm nav nozīmes, ja vien tā nav Python komanda vai teksta vērtība.</p>
+    <div class="fields">
+      <div class="field" id="f-name"><label for="name">Vārds un uzvārds <span class="req">*</span></label><input id="name" autocomplete="name"></div>
+      <div class="field" id="f-class"><label for="klase">Klase <span class="req">*</span></label><input id="klase" placeholder="piem., 11.a"></div>
+    </div>
+  </header>
+
+  <div class="progress"><div class="ptxt" id="ptxt">Atbildēti 0 no 20</div><div class="pbar"><i id="pbar"></i></div></div>
+
+  <section id="result" aria-live="polite"></section>
+
+  <main id="quiz"></main>
+
+  <div class="notice" id="notice"></div>
+  <div class="btns">
+    <button class="btn" id="checkBtn" type="button">Pārbaudīt</button>
+    <button class="btn alt" id="againBtn" type="button" style="display:none">Pildīt vēlreiz</button>
+  </div>
+
+  <section id="summary">
+    <h2>Kopsavilkums</h2>
+    <div class="tablewrap"><table class="sum" id="sumTable"></table></div>
+    <div class="btns">
+      <button class="btn alt small" type="button" onclick="downloadPDF()">Lejupielādēt PDF</button>
+      <button class="btn small" type="button" onclick="resetQuiz()">Pildīt vēlreiz</button>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ===================== IESTATĪJUMI ===================== */
+const TEST_TITLE = "Zināšanu pārbaude: cikls for";
+const TEST_TOPIC = "Cikli";              // izmanto PDF faila nosaukumā
+const TEACHER_EMAIL = "tlukjanova78@gmail.com";
+
+const TOPICS = [
+  {id:"A", name:"Kas ir cikls"},
+  {id:"B", name:"Cikls for un range()"},
+  {id:"C", name:"Virknes un saraksti"},
+  {id:"D", name:"enumerate() un summa"}
+];
+
+/* type: "mc" – izvēle (pirmais variants ir pareizais, rādot tiek sajaukti); "text" – jāieraksta.
+   cs: true – reģistrjutīga atbilde (Python komanda vai teksta vērtība). */
+const QUESTIONS = [
+ // ---------- A: Kas ir cikls ----------
+ {topic:"A", type:"mc", desc:"Kas ir cikls",
+  q:"Kas ir cikls programmēšanā?",
+  options:["Darbību atkārtošana noteiktu reižu skaitu vai līdz tiek izpildīts kāds nosacījums",
+           "Programmas izpildes apturēšana uz noteiktu laiku",
+           "Vienas vērtības saglabāšana mainīgajā",
+           "Saraksta elementu izdzēšana"],
+  expl:"Cikls ļauj datoram automātiski atkārtot vienu un to pašu darbību vairākas reizes, nevis rakstīt to pašu kodu atkal un atkal."},
+ {topic:"A", type:"mc", desc:"Kāpēc nepieciešami cikli",
+  q:"Kāpēc programmēšanā nepieciešami cikli?",
+  options:["Tie samazina atkārtota pirmkoda daudzumu un atvieglo liela datu apjoma apstrādi",
+           "Tie padara programmu īsāku, jo izdzēš nevajadzīgos mainīgos",
+           "Tie ir vajadzīgi, lai varētu izmantot komandu print()",
+           "Tie automātiski izlabo kļūdas programmā"],
+  expl:"Ar ciklu to pašu darbību var izpildīt daudziem elementiem, nerakstot vienu un to pašu rindu vairākas reizes, un var strādāt ar mainīgu elementu skaitu."},
+ {topic:"A", type:"mc", desc:"Kad lieto ciklu while",
+  q:"Kuru ciklu izmanto, ja <b>nav zināms</b> precīzs atkārtojumu skaits un darbības jāatkārto, kamēr nosacījums ir patiess?",
+  options:["while","for","range","enumerate"], code:true,
+  expl:"Cikls while atkārto darbības, kamēr nosacījums ir patiess. Ciklu for izmanto, ja ir zināms, cik reižu darbības jāatkārto."},
+ {topic:"A", type:"text", desc:"Metode elementa pievienošanai sarakstam",
+  q:"Kāda metode jāieraksta tukšās vietas vietā, lai sarakstam <code class='inline-code'>saraksts</code> pievienotu jaunu elementu? Ieraksti tikai metodes nosaukumu.",
+  code:'saraksts = []\nelements = input("Ievadi vārdu: ")\nsaraksts.______(elements)\nprint(saraksts)',
+  answer:"append", cs:true,
+  expl:"Metode append() pievieno elementu saraksta beigās. Python komandas raksta ar mazajiem burtiem."},
+ {topic:"A", type:"text", desc:"Cik reizes tiek prasīts ievadīt vārdu",
+  q:"Cik reizes, izpildot šo programmu, lietotājam tiks prasīts ievadīt vārdu?",
+  code:'saraksts = []\n\nfor i in range(10):\n    elements = input("Ievadi vārdu: ")\n    saraksts.append(elements)\n\nprint(saraksts)',
+  answer:"10", verify:{expr:"len(saraksts)"},
+  expl:"range(10) dod 10 skaitļus (0…9), tāpēc cikla ķermenis ar input() izpildās 10 reizes."},
+
+ // ---------- B: Cikls for un range() ----------
+ {topic:"B", type:"text", desc:"Trūkstošais atslēgvārds cikla for sintaksē",
+  q:"Kāds atslēgvārds trūkst cikla sintaksē?",
+  code:'for i ___ range(5):\n    print(i)',
+  answer:"in", cs:true,
+  expl:"Cikla for sintakse ir for mainīgais in range(...):. Atslēgvārds in raksta ar mazajiem burtiem."},
+ {topic:"B", type:"mc", desc:"Vērtības, ko iegūst i ar range(5)",
+  q:"Kādas vērtības pēc kārtas iegūst mainīgais <code class='inline-code'>i</code> šajā ciklā?",
+  code:'for i in range(5):\n    print(i)',
+  options:["0, 1, 2, 3, 4","1, 2, 3, 4, 5","0, 1, 2, 3, 4, 5","1, 2, 3, 4"],
+  verify:{collect:"i", expect:"0, 1, 2, 3, 4"},
+  expl:"range(5) ir skaitļu intervāls no 0 līdz 4: sāk ar 0, un pats skaitlis 5 netiek iekļauts."},
+ {topic:"B", type:"text", desc:"Pēdējā vērtība ar range(1, 6)",
+  q:"Kāda vērtība tiks piešķirta mainīgajam <code class='inline-code'>x</code> pēc cikla beigām?",
+  code:'x = 0\nfor i in range(1, 6):\n    x = i',
+  answer:"5", verify:{expr:"x"},
+  expl:"range(1, 6) dod skaitļus no 1 līdz 5 (b − 1). Pēdējā cikla solī x tiek piešķirta vērtība 5."},
+ {topic:"B", type:"text", desc:"Cikla soļu skaits ar range(10, 0, -2)",
+  q:"Kāda vērtība tiks piešķirta mainīgajam <code class='inline-code'>skaits</code>?",
+  code:'skaits = 0\nfor i in range(10, 0, -2):\n    skaits += 1',
+  answer:"5", verify:{expr:"skaits"},
+  expl:"range(10, 0, -2) dod skaitļus 10, 8, 6, 4, 2 (0 netiek iekļauts), tātad cikls izpildās 5 reizes."},
+ {topic:"B", type:"mc", desc:"Parametra s nozīme range(a, b, s)",
+  q:"Ko nozīmē parametrs <code class='inline-code'>s</code> izteiksmē <code class='inline-code'>range(a, b, s)</code>?",
+  options:["Soli, par cik mainās skaitlis","Sākuma skaitli","Beigu skaitli, kas arī tiek iekļauts","Cik reizes jāatkārto viss cikls"],
+  expl:"range(a, b, s) dod skaitļus no a līdz b − 1 ar soli s. Piemēram, range(10, 0, -2) skaita atpakaļ pa 2."},
+
+ // ---------- C: Virknes un saraksti ----------
+ {topic:"C", type:"mc", desc:"Ko iegūst, pārstaigājot virkni",
+  q:"Ko katrā cikla solī iegūst mainīgais <code class='inline-code'>burts</code>?",
+  code:'for burts in "Python":\n    print(burts)',
+  options:["Vienu virknes burtu pēc kārtas","Visu vārdu \"Python\"","Burta kārtas numuru virknē","Virknes garumu"],
+  expl:"Pārstaigājot virkni, cikls pēc kārtas ņem katru tās simbolu: P, y, t, h, o, n."},
+ {topic:"C", type:"text", desc:"Pēdējais virknes burts ciklā",
+  q:"Kāda vērtība tiks piešķirta mainīgajam <code class='inline-code'>x</code> pēc cikla beigām?",
+  code:'x = ""\nfor burts in "Python":\n    x = burts',
+  answer:"n", cs:true, verify:{expr:"x"},
+  expl:"Cikls pārstaigā visus burtus, un katrā solī x tiek pārrakstīts. Pēdējais burts vārdā \"Python\" ir mazais n."},
+ {topic:"C", type:"text", desc:"Saraksta elementu skaitīšana ar ciklu",
+  q:"Kāda vērtība tiks piešķirta mainīgajam <code class='inline-code'>skaits</code>?",
+  code:'augli = ["ābols", "banāns", "bumbieris"]\nskaits = 0\nfor a in augli:\n    skaits += 1',
+  answer:"3", verify:{expr:"skaits"},
+  expl:"Cikls izpildās vienu reizi katram saraksta elementam. Sarakstā ir 3 augļi, tāpēc skaits = 3."},
+ {topic:"C", type:"mc", desc:"Pareizs cikls saraksta izvadīšanai",
+  q:"Kurš kods pareizi izvada visus saraksta <code class='inline-code'>vardi</code> elementus?",
+  code:'vardi = ["Anna", "Jānis", "Ilze"]', codeOpts:true,
+  options:['for v in vardi:\n    print(v)','for v in vardi\n    print(v)','for vardi in v:\n    print(v)','for v of vardi:\n    print(v)'],
+  expl:"Pareizi: for v in vardi: ar atslēgvārdu in un kolu rindas beigās. Bez kola vai ar of rodas kļūda, bet variantā „for vardi in v” mainīgie ir samainīti vietām."},
+ {topic:"C", type:"text", desc:"Vārdu savienošana ciklā",
+  q:"Kāda vērtība tiks piešķirta mainīgajam <code class='inline-code'>x</code> pēc cikla beigām?",
+  code:'vardi = ["Anna", "Jānis", "Ilze"]\nx = ""\nfor v in vardi:\n    x = x + v',
+  answer:"AnnaJānisIlze", cs:true, verify:{expr:"x"},
+  expl:"Katrā solī x beigās tiek pievienots nākamais vārds: \"Anna\", \"AnnaJānis\", \"AnnaJānisIlze\"."},
+
+ // ---------- D: enumerate() un summa ----------
+ {topic:"D", type:"mc", desc:"Ko dod funkcija enumerate()",
+  q:"Ko katrā cikla solī iegūst, izmantojot funkciju <code class='inline-code'>enumerate()</code>?",
+  options:["Elementa kārtas numuru un pašu elementu","Tikai pašu elementu","Tikai elementu skaitu sarakstā","Visu saraksta elementu summu"],
+  expl:"enumerate() pārstaigā elementu kopumu un katram elementam automātiski piešķir tā kārtas numuru (indeksu)."},
+ {topic:"D", type:"text", desc:"Pēdējais enumerate kārtas numurs",
+  q:"Kāda vērtība tiks piešķirta mainīgajam <code class='inline-code'>x</code> pēc cikla beigām?",
+  code:'letters = ["alpha", "beta", "gamma"]\nx = 0\nfor num, let in enumerate(letters):\n    x = num',
+  answer:"2", verify:{expr:"x"},
+  expl:"enumerate() numurē no 0: alpha – 0, beta – 1, gamma – 2. Pēdējā solī x = 2."},
+ {topic:"D", type:"mc", desc:"Pirmā izvadītā rinda ar enumerate",
+  q:"Kas tiks izvadīts <b>pirmajā</b> rindā?",
+  code:'letters = ["alpha", "beta", "gamma"]\n\nfor num, let in enumerate(letters):\n    print(num, "Hello, " + let + "!")',
+  options:["0 Hello, alpha!","1 Hello, alpha!","1 Hello, beta!","Hello, alpha! 0"],
+  verify:{firstLine:true},
+  expl:"Numurēšana sākas ar 0, un vispirms tiek izvadīts num, tad teksts \"Hello, \" + let + \"!\"."},
+ {topic:"D", type:"text", desc:"Saraksta skaitļu summa",
+  q:"Kāda vērtība tiks piešķirta mainīgajam <code class='inline-code'>summa</code>?",
+  code:'skaitli = [2, 4, 6, 8]\nsumma = 0\nfor sk in skaitli:\n    summa = summa + sk',
+  answer:"20", verify:{expr:"summa"},
+  expl:"summa sākumā ir 0, un katrs skaitlis tiek pieskaitīts: 0 + 2 + 4 + 6 + 8 = 20."},
+ {topic:"D", type:"mc", desc:"Kāpēc summa = 0 pirms cikla",
+  q:"Kāpēc pirms cikla tiek uzrakstīts <code class='inline-code'>summa = 0</code>?",
+  code:'skaitli = [1, 2, 3, 4, 5]\nsumma = 0\nfor sk in skaitli:\n    summa += sk',
+  options:["Lai summai būtu sākuma vērtība, pie kuras pieskaitīt skaitļus","Lai cikls izpildītos 0 reizes","Lai pirms cikla izdzēstu sarakstu skaitli","Lai cikls sāktu skaitīt no indeksa 0"],
+  expl:"Mainīgajam summa vispirms jādod sākuma vērtība 0. Pēc tam cikls tam pieskaita katru skaitli, un rezultāts ir 15."}
+];
+QUESTIONS.forEach(q => { if (q.type === "mc") q.answer = q.options[0]; });
+
+/* ===================== PALĪGFUNKCIJAS ===================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad2 = n => String(n).padStart(2, "0");
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function stripTags(s){ const d = document.createElement("div"); d.innerHTML = s; return d.textContent; }
+
+function highlight(code){
+  const re = /(#[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(for|in|while|if|else|of)\b|\b(print|range|input|enumerate|len)\b|\b(\d+)\b/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(code))){
+    out += esc(code.slice(last, m.index));
+    const t = esc(m[0]);
+    out += m[1] ? `<span class="tk-com">${t}</span>` : m[2] ? `<span class="tk-str">${t}</span>` :
+           m[3] ? `<span class="tk-kw">${t}</span>` : m[4] ? `<span class="tk-fn">${t}</span>` : `<span class="tk-num">${t}</span>`;
+    last = re.lastIndex;
+  }
+  return out + esc(code.slice(last));
+}
+
+/* Atbildes salīdzināšana: bez atstarpēm un pēdiņām, komats = punkts; reģistrs tikai, ja cs */
+function norm(s, cs){
+  let t = String(s == null ? "" : s).trim();
+  t = t.replace(/["'„“”‘’«»`]/g, "").replace(/\s+/g, "");
+  t = t.replace(/(\d),(\d)/g, "$1.$2");
+  if (!cs) t = t.toLocaleLowerCase("lv");
+  return t;
+}
+function isCorrectText(q, given){
+  const g = norm(given, q.cs);
+  if (!g) return false;
+  const answers = [q.answer].concat(q.alt || []);
+  return answers.some(a => {
+    const n = norm(a, q.cs);
+    if (g === n) return true;
+    const gn = Number(g), an = Number(n);
+    return g !== "" && n !== "" && !isNaN(gn) && !isNaN(an) && gn === an;
+  });
+}
+
+/* ===================== ZĪMĒŠANA ===================== */
+let state = { checked:false, warned:false, results:null, sent:false, qres:{} };
+
+function render(){
+  $("#tags").innerHTML = TOPICS.map(t => `<span class="tag">${esc(t.name)}</span>`).join("");
+  let html = "", n = 0;
+  TOPICS.forEach(t => {
+    html += `<h2 class="topic-h">${esc(t.name)}</h2>`;
+    QUESTIONS.forEach((q, idx) => {
+      if (q.topic !== t.id) return;
+      n++; q.num = n; q.idx = idx;
+      const id = "q" + idx;
+      let body = "";
+      if (q.code && typeof q.code === "string") body += `<div class="board"><div class="board-bar"><i></i><i></i><i></i><span>main.py</span></div><pre>${highlight(q.code).split("\n").map(l => `<span class="ln">${l || " "}</span>`).join("")}</pre></div>`;
+      if (q.type === "mc"){
+        q.shown = shuffle(q.options);
+        body += `<div class="opts">` + q.shown.map((o, k) => {
+          const label = (q.codeOpts || q.code === true) ? `<pre>${highlight(o)}</pre>` : `<span>${esc(o)}</span>`;
+          return `<label class="opt"><input type="radio" name="${id}" value="${k}">${label}</label>`;
+        }).join("") + `</div>`;
+      } else {
+        body += `<input class="ans" type="text" id="${id}-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ieraksti atbildi">`;
+        body += `<div class="hint">${q.cs ? "Svarīgi lielie un mazie burti (Python valodā)." : "Ieraksti tikai atbildi."}</div>`;
+      }
+      html += `<article class="q" id="${id}">
+        <div class="qtype">${q.type === "mc" ? "Izvēlies vienu atbildi" : "Ieraksti atbildi"}</div>
+        <p class="qtext"><span class="qnum">${pad2(n)}</span>${q.q}</p>${body}<div class="fb"></div></article>`;
+    });
+  });
+  $("#quiz").innerHTML = html;
+  $("#quiz").querySelectorAll("input").forEach(inp => {
+    inp.addEventListener("input", onAnswer);
+    inp.addEventListener("change", onAnswer);
+  });
+  updateProgress();
+}
+
+function getAnswer(q){
+  const id = "q" + q.idx;
+  if (q.type === "mc"){
+    const r = document.querySelector(`input[name="${id}"]:checked`);
+    return r ? q.shown[Number(r.value)] : "";
+  }
+  return document.getElementById(id + "-in").value.trim();
+}
+function answeredCount(){ return QUESTIONS.filter(q => getAnswer(q) !== "").length; }
+function onAnswer(e){
+  if (e.target.type === "radio"){
+    e.target.closest(".opts").querySelectorAll(".opt").forEach(l => l.classList.toggle("sel", l.querySelector("input").checked));
+  }
+  state.warned = false;
+  const m = e.target.closest(".q").querySelector(".qmsg"); if (m) m.textContent = "";
+  updateProgress();
+}
+function updateProgress(){
+  const a = answeredCount(), t = QUESTIONS.length;
+  const c = Object.keys(state.qres).length, ok = Object.values(state.qres).filter(r => r.ok).length;
+  $("#ptxt").textContent = `Atbildēti ${a} no ${t}` ;
+  $("#pbar").style.width = (100 * a / t) + "%";
+}
+function showNotice(msg, warn){
+  const n = $("#notice"); n.textContent = msg; n.className = "notice show" + (warn ? " warn" : "");
+}
+function hideNotice(){ $("#notice").className = "notice"; }
+
+/* ===================== PĀRBAUDE ===================== */
+function evalQ(q){
+  const given = getAnswer(q);
+  const ok = q.type === "mc" ? given === q.answer : isCorrectText(q, given);
+  return { q, given, ok, pts: ok ? 1 : 0 };
+}
+function showFeedback(r){
+  const el = document.getElementById("q" + r.q.idx);
+  el.classList.add(r.ok ? "ok" : "bad", "locked");
+  el.querySelectorAll("input").forEach(i => i.disabled = true);
+  const qc = el.querySelector(".qcheck"); if (qc) qc.remove();
+  if (r.q.type === "mc"){
+    el.querySelectorAll(".opt").forEach(l => {
+      const val = r.q.shown[Number(l.querySelector("input").value)];
+      if (val === r.q.answer) l.classList.add("correct");
+      else if (val === r.given) l.classList.add("wrong");
+    });
+  }
+  const fmt = v => r.q.code === true || r.q.codeOpts || r.q.type === "text" ? `<code class="inline-code">${esc(v).replace(/\n/g, "<br>")}</code>` : esc(v);
+  const fb = el.querySelector(".fb");
+  fb.innerHTML = `<div class="verdict">${r.ok ? "Pareizi" : "Nepareizi"}</div>
+    <p><b>Tava atbilde:</b> ${r.given ? fmt(r.given) : "<i>nav atbildes</i>"}</p>
+    <p><b>Pareizā atbilde:</b> ${fmt(r.q.answer)}</p>
+    <p><b>Paskaidrojums:</b> ${esc(r.q.expl)}</p>`;
+  fb.classList.add("show");
+}
+/* Viena uzdevuma pārbaude: rāda rezultātu uzreiz, atbildi vairs nevar mainīt */
+function checkOne(idx){
+  if (state.checked || state.qres[idx]) return;
+  const q = QUESTIONS[idx];
+  if (getAnswer(q) === ""){
+    document.querySelector(`#q${idx} .qmsg`).textContent = q.type === "mc" ? "Vispirms izvēlies atbildi!" : "Vispirms ieraksti atbildi!";
+    return;
+  }
+  const r = evalQ(q);
+  state.qres[idx] = r;
+  showFeedback(r);
+  updateProgress();
+}
+
+/* ===================== BEIGU REZULTĀTS ===================== */
+function check(){
+  if (state.checked) return;
+  const name = $("#name").value.trim(), klase = $("#klase").value.trim();
+  $("#f-name").classList.toggle("err", !name);
+  $("#f-class").classList.toggle("err", !klase);
+  if (!name || !klase){
+    showNotice("Lūdzu, ieraksti " + (!name && !klase ? "savu vārdu, uzvārdu un klasi" : !name ? "savu vārdu un uzvārdu" : "savu klasi") + " lapas augšā!");
+    (!name ? $("#name") : $("#klase")).focus();
+    return;
+  }
+  const missing = QUESTIONS.filter(q => !state.qres[q.idx] && getAnswer(q) === "").length;
+  if (missing > 0 && !state.warned){
+    state.warned = true;
+    const first = QUESTIONS.find(q => !state.qres[q.idx] && getAnswer(q) === "");
+    showNotice(`Tu neesi atbildējis/-usi uz ${missing} ${missing === 1 ? "jautājumu" : "jautājumiem"} (piem., Nr. ${first.num}). Ja tiešām vēlies iesniegt, nospied „Pārbaudīt” vēlreiz.`, true);
+    return;
+  }
+  hideNotice();
+  state.checked = true;
+
+  const res = QUESTIONS.slice().sort((a, b) => a.num - b.num).map(q => state.qres[q.idx] || evalQ(q));
+  const score = res.reduce((s, r) => s + r.pts, 0), max = res.length;
+  const pct = Math.round(100 * score / max);
+  const now = new Date();
+  const date = `${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${now.getFullYear()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+  state.results = { res, score, max, pct, name, klase, date };
+
+  // vēl nepārbaudītie uzdevumi tiek pārbaudīti tagad
+  res.forEach(r => { if (!state.qres[r.q.idx]){ state.qres[r.q.idx] = r; showFeedback(r); } });
+  updateProgress();
+  $("#name").disabled = true; $("#klase").disabled = true;
+
+  renderResult();
+  renderSummary();
+  $("#checkBtn").style.display = "none";
+  $("#againBtn").style.display = "";
+  $("#result").scrollIntoView({ behavior: "smooth", block: "start" });
+
+  sendEmail();
+  setTimeout(downloadPDF, 600);
+}
+
+function praise(p){
+  if (p === 100) return "Izcili! Visas atbildes pareizas!";
+  if (p >= 85) return "Lieliski! Tu ciklu for pārzini ļoti labi!";
+  if (p >= 70) return "Labi padarīts! Vēl mazliet, un būs izcili!";
+  if (p >= 50) return "Ne slikti! Pārskati kļūdas un mēģini vēlreiz.";
+  return "Nepadodies! Pārlasi prezentāciju un pamēģini vēlreiz.";
+}
+
+function renderResult(){
+  const R = state.results;
+  const topicLines = TOPICS.map(t => {
+    const rs = R.res.filter(r => r.q.topic === t.id);
+    return `<li><span class="tag">${esc(t.name)}</span> ${rs.filter(r => r.ok).length} / ${rs.length}</li>`;
+  }).join("");
+  $("#result").innerHTML = `
+    <div class="res-top">
+      <div class="grade" style="--p:${R.pct}"><b>${R.score}/${R.max}</b><span>${R.pct}%</span></div>
+      <div>
+        <p class="praise">${praise(R.pct)}</p>
+        <div><b>${esc(R.name)}</b>, ${esc(R.klase)} · ${R.date}</div>
+        <ul class="bytopic">${topicLines}</ul>
+      </div>
+    </div>
+    <div class="send" id="sendBox">
+      <div id="sendStatus">Sūtu rezultātu skolotājai…</div>
+      <div class="fallback" id="fallback">
+        <button class="btn small" type="button" onclick="sendGmail()">Sūtīt ar Gmail</button>
+        <button class="btn small alt" type="button" onclick="sendMailto()">Cita e-pasta programma</button>
+        <button class="btn small alt" type="button" onclick="copyResult()">Kopēt rezultātu</button>
+      </div>
+    </div>
+    <div class="btns" style="margin-bottom:0">
+      <button class="btn alt small" type="button" onclick="downloadPDF()">Lejupielādēt PDF</button>
+      <button class="btn small" type="button" onclick="resetQuiz()">Pildīt vēlreiz</button>
+    </div>`;
+  $("#result").classList.add("show");
+}
+
+function renderSummary(){
+  const R = state.results;
+  let h = `<tr><th>Nr.</th><th>Uzdevums</th><th>Pareizā atbilde</th><th>Punkti</th></tr>`;
+  R.res.forEach(r => {
+    h += `<tr><td>${r.q.num}</td><td>${esc(r.q.desc)}</td><td><span class="mono">${esc(r.q.answer).replace(/\n/g, "<br>")}</span></td><td class="pt p${r.pts}">${r.pts}</td></tr>`;
+  });
+  h += `<tr class="total"><td colspan="3">Kopā</td><td class="pt">${R.score} / ${R.max}</td></tr>`;
+  $("#sumTable").innerHTML = h;
+  $("#summary").classList.add("show");
+}
+
+/* ===================== E-PASTS ===================== */
+const oneLine = s => String(s).replace(/\s*\n\s*/g, " ");
+function emailSubject(){ const R = state.results; return `${TEST_TITLE}: ${R.name}, ${R.klase} – ${R.score}/${R.max}`; }
+function emailFields(){
+  const R = state.results;
+  const f = { "Skolēns": R.name, "Klase": R.klase, "Datums": R.date, "Kopējie punkti": `${R.score}/${R.max} (${R.pct}%)` };
+  R.res.forEach(r => { f[`${pad2(r.q.num)}. ${r.q.desc}`] = `${r.pts}/1 · atbilde: ${r.given ? oneLine(r.given) : "—"}`; });
+  return f;
+}
+function plainText(){
+  const f = emailFields();
+  return emailSubject() + "\n\n" + Object.keys(f).map(k => `${k}: ${f[k]}`).join("\n");
+}
+async function sendEmail(){
+  const st = $("#sendStatus");
+  const payload = Object.assign({ _subject: emailSubject(), _template: "table", _captcha: "false" }, emailFields());
+  try {
+    const resp = await fetch("https://formsubmit.co/ajax/" + TEACHER_EMAIL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok && String(data.success) === "true"){
+      st.innerHTML = `<span class="ok">✓ Rezultāts nosūtīts skolotājai</span>`;
+      state.sent = true;
+    } else throw new Error(data.message || ("HTTP " + resp.status));
+  } catch (e){
+    st.innerHTML = `<span class="err">Rezultātu neizdevās nosūtīt automātiski.</span> Lūdzu, nosūti to skolotājai ar kādu no pogām:`;
+    $("#fallback").classList.add("show");
+  }
+}
+function sendGmail(){
+  const url = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent(TEACHER_EMAIL) +
+    "&su=" + encodeURIComponent(emailSubject()) + "&body=" + encodeURIComponent(plainText());
+  window.open(url, "_blank");
+}
+function sendMailto(){
+  location.href = "mailto:" + TEACHER_EMAIL + "?subject=" + encodeURIComponent(emailSubject()) + "&body=" + encodeURIComponent(plainText());
+}
+async function copyResult(){
+  const txt = plainText();
+  try { await navigator.clipboard.writeText(txt); }
+  catch (e){
+    const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (_) {} ta.remove();
+  }
+  $("#sendStatus").innerHTML = `<span class="ok">Rezultāts nokopēts.</span> Ielīmē to e-pastā un nosūti uz ${TEACHER_EMAIL}.`;
+}
+
+/* ===================== PDF ===================== */
+function safeName(s){ return String(s).trim().replace(/[\\\/:*?"<>|]+/g, "").replace(/\s+/g, "_"); }
+function downloadPDF(){
+  const R = state.results; if (!R) return;
+  if (typeof pdfMake === "undefined"){
+    alert("PDF bibliotēka nav ielādēta (pārbaudi interneta savienojumu).");
+    return;
+  }
+  const green = "#2e7d32", red = "#c62828";
+  const head = ["Nr.", "Uzdevums", "Skolēna atbilde", "Pareizā atbilde", "Iegūtie punkti"].map(t => ({ text: t, bold: true, fillColor: "#e3eaf5" }));
+  const body = [head];
+  R.res.forEach(r => body.push([
+    { text: String(r.q.num), alignment: "center" },
+    r.q.desc,
+    r.given ? oneLine(r.given) : "—",
+    oneLine(r.q.answer),
+    { text: String(r.pts), alignment: "center", bold: true, color: r.pts ? green : red }
+  ]));
+  body.push([{ text: `Kopā: ${R.score} / ${R.max}`, colSpan: 5, bold: true, alignment: "right", fillColor: "#f3f3f3" }, {}, {}, {}, {}]);
+  const doc = {
+    pageSize: "A4", pageMargins: [36, 36, 36, 36],
+    defaultStyle: { font: "Roboto", fontSize: 9 },
+    content: [
+      { text: TEST_TITLE, fontSize: 16, bold: true, color: "#1f3f8f", margin: [0, 0, 0, 6] },
+      { text: [{ text: "Skolēns: ", bold: true }, R.name, "     ", { text: "Klase: ", bold: true }, R.klase, "     ", { text: "Datums: ", bold: true }, R.date], margin: [0, 0, 0, 10] },
+      { table: { headerRows: 1, widths: [22, "*", 120, 120, 44], body }, layout: { hLineColor: "#bbb", vLineColor: "#bbb", paddingTop: () => 3, paddingBottom: () => 3 } },
+      { text: `Kopējais punktu skaits: ${R.score} no ${R.max} (${R.pct}%)`, fontSize: 12, bold: true, margin: [0, 10, 0, 0] }
+    ]
+  };
+  pdfMake.createPdf(doc).download(`${safeName(TEST_TOPIC)}_${safeName(R.name)}_${safeName(R.klase)}.pdf`);
+}
+
+/* ===================== ATIESTATĪŠANA ===================== */
+function resetQuiz(){
+  state = { checked:false, warned:false, results:null, sent:false, qres:{} };
+  $("#name").value = ""; $("#klase").value = "";
+  $("#name").disabled = false; $("#klase").disabled = false;
+  $("#f-name").classList.remove("err"); $("#f-class").classList.remove("err");
+  $("#result").className = ""; $("#result").innerHTML = "";
+  $("#summary").className = ""; $("#sumTable").innerHTML = "";
+  $("#checkBtn").style.display = ""; $("#againBtn").style.display = "none";
+  hideNotice();
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+$("#checkBtn").addEventListener("click", check);
+$("#againBtn").addEventListener("click", resetQuiz);
+["#name", "#klase"].forEach(s => $(s).addEventListener("input", e => e.target.parentElement.classList.remove("err")));
+render();
+</script>
+</body>
+</html>
